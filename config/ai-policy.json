@@ -1,0 +1,10 @@
+{
+  "mode": "auto",
+  "requireHumanApprovalForCodeChanges": true,
+  "allowProductionTargets": false,
+  "allowDestructiveActions": false,
+  "maxAgentIterations": 8,
+  "maxGeneratedTestCases": 100,
+  "redactSecrets": true,
+  "allowedTools": ["read_requirements", "read_test_catalog", "run_test_suite", "read_execution_report", "search_knowledge"]
+}

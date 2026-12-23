@@ -1,0 +1,12 @@
+{
+  "local": {
+    "uiBaseUrl": "https://www.saucedemo.com",
+    "apiBaseUrl": "https://dummyjson.com",
+    "browser": "chromium",
+    "headless": true,
+    "workers": 4,
+    "retries": 1,
+    "timeoutMs": 30000,
+    "apiTimeoutMs": 15000
+  }
+}

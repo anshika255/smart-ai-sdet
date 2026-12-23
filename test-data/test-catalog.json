@@ -1,0 +1,706 @@
+{
+  "ui": [
+    {
+      "id": "UI001",
+      "title": "Login with valid standard user",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI002",
+      "title": "Invalid username is rejected",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI003",
+      "title": "Invalid password is rejected",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI004",
+      "title": "Empty username is rejected",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI005",
+      "title": "Empty password is rejected",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI006",
+      "title": "Locked-out user is rejected",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI007",
+      "title": "Password input is masked",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI008",
+      "title": "Login page displays username field",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI009",
+      "title": "Login page displays password field",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI010",
+      "title": "Login page displays login button",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI011",
+      "title": "Successful login displays inventory title",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI012",
+      "title": "Inventory displays six products",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI013",
+      "title": "Inventory product names are visible",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI014",
+      "title": "Inventory product prices are visible",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI015",
+      "title": "Product images are rendered",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI016",
+      "title": "Sort products by name ascending",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI017",
+      "title": "Sort products by name descending",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI018",
+      "title": "Sort products by price low to high",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI019",
+      "title": "Sort products by price high to low",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI020",
+      "title": "Add first product to cart",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI021",
+      "title": "Remove product from inventory",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI022",
+      "title": "Cart page opens",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI023",
+      "title": "Cart shows added product",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI024",
+      "title": "Cart badge increments for two products",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI025",
+      "title": "Cart item can be removed",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI026",
+      "title": "Continue shopping returns to inventory",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI027",
+      "title": "Checkout button opens information form",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI028",
+      "title": "Checkout requires first name",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI029",
+      "title": "Checkout requires last name",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI030",
+      "title": "Checkout requires postal code",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI031",
+      "title": "Checkout accepts complete customer details",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI032",
+      "title": "Checkout overview displays item total",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI033",
+      "title": "Checkout overview displays tax",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI034",
+      "title": "Checkout overview displays total",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI035",
+      "title": "Finish checkout displays confirmation",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI036",
+      "title": "Back home after checkout returns to inventory",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI037",
+      "title": "Logout returns to login page",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI038",
+      "title": "Menu contains logout option",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI039",
+      "title": "Menu contains all items option",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI040",
+      "title": "Product detail page opens",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI041",
+      "title": "Product detail displays description",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI042",
+      "title": "Product detail displays price",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI043",
+      "title": "Product detail can add item to cart",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI044",
+      "title": "Product detail back button returns to inventory",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI045",
+      "title": "Footer is visible on inventory page",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI046",
+      "title": "Cart badge absent when cart is empty",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI047",
+      "title": "Cart badge reflects three products",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI048",
+      "title": "Cancel checkout returns to cart",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI049",
+      "title": "Cancel checkout overview returns to inventory",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "UI050",
+      "title": "Direct inventory URL redirects unauthenticated user",
+      "layer": "ui",
+      "automation": "Playwright",
+      "executable": true
+    }
+  ],
+  "api": [
+    {
+      "id": "API001",
+      "title": "List products returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API002",
+      "title": "Products response contains products array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API003",
+      "title": "Products response contains pagination total",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API004",
+      "title": "Get product by valid ID",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API005",
+      "title": "Product has title",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API006",
+      "title": "Product has positive price",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API007",
+      "title": "Product has rating",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API008",
+      "title": "Product has category",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API009",
+      "title": "Product has images array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API010",
+      "title": "Search products returns matching result collection",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API011",
+      "title": "Product category list is non-empty",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API012",
+      "title": "Products pagination limit is respected",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API013",
+      "title": "Products skip pagination returns skip value",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API014",
+      "title": "Invalid product ID returns not found",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API015",
+      "title": "List users returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API016",
+      "title": "Users response contains users array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API017",
+      "title": "Get user by ID returns matching ID",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API018",
+      "title": "User has valid email-like value",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API019",
+      "title": "User has first and last name",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API020",
+      "title": "User has address object",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API021",
+      "title": "Search users returns collection",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API022",
+      "title": "Users pagination limit works",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API023",
+      "title": "Invalid user ID returns not found",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API024",
+      "title": "List posts returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API025",
+      "title": "Posts response contains posts array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API026",
+      "title": "Get post by ID returns matching ID",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API027",
+      "title": "Post has title and body",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API028",
+      "title": "Post comments endpoint returns comments",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API029",
+      "title": "List comments returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API030",
+      "title": "Comments contain email field",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API031",
+      "title": "List todos returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API032",
+      "title": "Todos contain completed boolean",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API033",
+      "title": "Get todo by ID returns matching ID",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API034",
+      "title": "List carts returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API035",
+      "title": "Cart has products array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API036",
+      "title": "List recipes returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API037",
+      "title": "Recipe has ingredients array",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API038",
+      "title": "List quotes returns 200",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API039",
+      "title": "Quote has quote text",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API040",
+      "title": "List posts pagination works",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API041",
+      "title": "Create product accepts valid JSON",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API042",
+      "title": "Create product returns generated ID",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API043",
+      "title": "Update product returns submitted title",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API044",
+      "title": "Patch product updates price",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API045",
+      "title": "Delete product returns deleted flag",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API046",
+      "title": "Create post accepts title and body",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API047",
+      "title": "Update post returns updated title",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API048",
+      "title": "Delete post returns deleted flag",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API049",
+      "title": "API response content type is JSON",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    },
+    {
+      "id": "API050",
+      "title": "API request completes within configured timeout",
+      "layer": "api",
+      "automation": "Playwright",
+      "executable": true
+    }
+  ]
+}
