@@ -10,9 +10,11 @@ A hybrid UI + API automation framework with a Python agentic orchestration layer
 |---|---|---|
 | Requirement gathering | Requirement Analysis Agent | `artifacts/requirement-analysis.json` |
 | Scope identification | Scope Agent maps scope and exclusions | `artifacts/test-scope.json` |
-| Test case generation | Test Generation Agent uses a versioned 100-case executable catalog; optional LLM reviews gaps | `artifacts/generated-test-cases.json` |
+| Test case generation | Existing pipeline uses the versioned 100-case executable catalog; a separate MCP capability creates new review-only feature test-case drafts | `artifacts/generated-test-cases.json` and `artifacts/test-case-proposals/` |
 | Test review | Duplicate IDs, counts and catalog checks | `artifacts/test-review.json` |
-| Script generation | Pipeline keeps its reviewed-case manifest; an explicit MCP tool can create a separate review-only proposal for one catalog ID | `artifacts/script-generation-manifest.json` and `artifacts/script-proposals/` |
+| Script generation | Pipeline emits its reviewed-case manifest; MCP supports one-at-a-time and bounded batch proposals for existing catalog IDs | `artifacts/script-generation-manifest.json` and `artifacts/script-proposals/` |
+| Static validation | Checks the generated draft, framework conventions and unsafe patterns; TypeScript Compiler API checks the maintained project plus an in-memory proposal when installed | `artifacts/static-validation-summary.json` |
+| Intelligent QA workflow orchestration | Persistent workflow state, evidence-backed stage progress, requirement-to-test candidate traceability, artifact hashes and next actions | `artifacts/workflows/` |
 | Configuration | `.env` + `config/environments.json` | Target, browser, workers, timeouts |
 | UI execution | Playwright + TypeScript | 50 tests in `ui-tests/ui.spec.ts` |
 | API execution | Playwright APIRequestContext + TypeScript | 50 tests in `api-tests/api.spec.ts` |
@@ -36,6 +38,18 @@ Requirement (Markdown/Jira source)
                             |
                             v
                Script Generation Manifest
+                            |
+                            v
+                  Static Validation
+                 /                \
+       Proposal checks       Project typecheck
+                 \                /
+                            |
+                            v
+               Persistent QA Workflow Manager
+               /          |           \
+        Stage state   Traceability   Artifact hashes
+               \          |           /
                             |
                             v
                  Playwright Test Runner
@@ -62,7 +76,7 @@ AI application <-> MCP Client <-> MCP Server
 
 - **Playwright Test + TypeScript:** deterministic browser and API automation.
 - **Python:** agent orchestration and optional LLM adapter.
-- **OpenAI-compatible API:** optional LLM provider; configure model and base URL via environment variables. The default configured model is `gpt-4.1-mini`.
+- **Google Gemini:** optional LLM provider through the Google Gen AI Python SDK. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in the project `.env`.
 - **MCP Python SDK:** exposes framework capabilities to compatible AI hosts.
 - **Local retrieval:** simple keyword-based RAG-style retrieval, intentionally dependency-light. This is not a vector database or embedding implementation.
 - **SauceDemo:** public training storefront for UI tests.
@@ -74,7 +88,7 @@ AI application <-> MCP Client <-> MCP Server
 - npm.
 - Python 3.10 or newer.
 - Internet access to install packages and reach demo targets.
-- Optional: an API key for an OpenAI-compatible LLM endpoint.
+- Optional: a Google Gemini API key for LLM-assisted agent workflows.
 
 ## 4. Installation
 
@@ -113,17 +127,14 @@ pip install -r ai-platform/requirements.txt
 
 ### 4.3 Configure environment
 
-```bash
-cp .env.example .env
+Create a project-root `.env` file (do not commit it) with your Gemini configuration:
+
+```dotenv
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_enabled_gemini_model
 ```
 
-Windows:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The default `.env.example` works without an LLM key. Add `OPENAI_API_KEY` to enable optional model-backed reviews and analysis. Never commit `.env`.
+`GEMINI_MODEL` may be omitted to use the code default. Never commit `.env` or share its contents.
 
 ## 5. Run the 100 tests directly
 
@@ -178,10 +189,15 @@ The default pipeline performs:
 2. Scope identification.
 3. Test catalog generation/selection (100 executable tests).
 4. Test review.
-5. Script-to-catalog mapping.
-6. Playwright execution of all tests.
-7. Failure analysis.
-8. Reporting.
+5. Script-to-catalog mapping and proposal generation.
+6. Static validation of the pipeline-generated proposal, including in-memory TypeScript project/proposal typechecking when local npm dependencies are installed.
+7. Playwright execution of the maintained suite (not the generated proposal).
+8. Failure analysis.
+9. Reporting.
+
+Static validation writes `artifacts/static-validation-summary.json` and adds a `staticValidation` object to `artifacts/pipeline-summary.json`. Possible statuses are `STATIC_CHECKS_PASSED`, `REVIEW_REQUIRED`, `BLOCKED` and `NOT_AVAILABLE`. A missing local TypeScript package produces `REVIEW_REQUIRED`; the stage does not install packages or access the network.
+
+The generated proposal receives bounded syntax/convention/safety checks. When local TypeScript is installed, the TypeScript Compiler API type-checks all files included by `tsconfig.json` plus an in-memory copy of the proposal at its intended `ui-tests/` or `api-tests/` location. This lets relative imports resolve correctly without writing the draft into maintained source folders. Static validation never runs generated code, never modifies maintained test sources and does not itself grant execution approval. The pipeline's existing Playwright run continues to execute only the maintained `ui-tests/` and `api-tests/` suites.
 
 Run only one layer:
 
@@ -190,7 +206,7 @@ python ai-platform/pipeline.py --suite ui
 python ai-platform/pipeline.py --suite api
 ```
 
-Run the AI planning/review stages without executing tests:
+Run the planning, review and static-validation stages without executing Playwright:
 
 ```bash
 python ai-platform/pipeline.py --no-execute
@@ -208,15 +224,44 @@ Search local framework knowledge (RAG-style retrieval):
 python ai-platform/pipeline.py --rag "How should an agent analyse Playwright failures?"
 ```
 
+### Intelligent QA workflow orchestration (Phase 4)
+
+The workflow manager is a deterministic JSON-backed service. It persists workflow state under `artifacts/workflows/`, records stage status and artifact SHA-256 hashes, preserves a bounded event history, stores the current run ID, and computes next actions. Pipeline progress is attached to a workflow, and a synchronization call will only accept a pipeline summary whose workflow ID and current run ID both match. The manager does not call Gemini, execute generated code, approve proposals, or modify maintained UI/API test sources.
+
+Create a workflow through the Supervisor, or from Python/MCP, then run the pipeline against that workflow ID:
+
+```text
+Create a QA workflow named "Storefront regression" using the bundled requirement.
+```
+
+The Supervisor returns a `QA-WF-YYYYMMDD-XXXXXX` identifier. Run the pipeline with:
+
+```bash
+python ai-platform/pipeline.py --no-execute --workflow-id QA-WF-YYYYMMDD-XXXXXX
+```
+
+Without `--workflow-id`, each pipeline run creates a new workflow automatically. When resuming an existing workflow without an explicit `--requirement`, the pipeline reloads the exact requirements file captured in that workflow snapshot and checks its SHA-256 hash. If that source has changed or the workflow was created from inline text, the caller must explicitly provide a requirement input rather than silently replacing the source of truth. The pipeline records requirement analysis, scope, test generation, review, script manifest, static validation and—when selected—maintained-suite execution, failure analysis and reporting. With `--no-execute`, execution is recorded as `NOT_RUN` and downstream execution-dependent stages are `SKIPPED`; the workflow can be `READY_FOR_EXECUTION` when earlier checks are complete.
+
+The Supervisor can use these MCP tools:
+
+- `create_qa_workflow`: create a workflow from a file under `requirements/` only.
+- `get_qa_workflow` / `list_qa_workflows`: inspect persisted stage state, artifacts and suggested next actions.
+- `sync_qa_workflow`: refresh progress only when both the workflow ID and current pipeline run ID match; stale artifacts from an earlier run are ignored.
+- `get_qa_workflow_traceability`: inspect requirement-to-test-to-script/validation/execution evidence.
+
+When generating test-case or script proposals, the Supervisor can pass the active `workflow_id`; the MCP wrappers then associate the generated artifact with that workflow. The existing proposal tools remain backward-compatible when `workflow_id` is omitted.
+
+**Traceability limitation:** requirement-to-test links are generated by deterministic keyword/synonym overlap and are marked `HEURISTIC_KEYWORD_CANDIDATE`. They are not verified coverage. `verifiedTestIds` and verified link counts remain empty/zero until a future explicit human review workflow is implemented. Script proposal, validation and execution evidence are associated only when linked to the selected workflow; the system will not pull unrelated files from another workflow into traceability.
+
+**Execution boundary:** `run_test_suite` remains excluded from the Gemini Supervisor tool list and retains the existing server-side approval token and target-host checks. Workflow creation, synchronization and stage reporting do not approve or execute tests.
+
 ### Optional LLM mode
 
 Set in `.env`:
 
 ```dotenv
-OPENAI_API_KEY=your_key_here
-OPENAI_MODEL=gpt-4.1-mini
-# Optional for a compatible endpoint:
-# OPENAI_BASE_URL=https://your-provider.example/v1
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=your_enabled_gemini_model
 ```
 
 The LLM is used for requirement interpretation, scope review, test coverage review, failure classification and executive-summary assistance. The executable test catalog and assertions remain controlled by the checked-in framework. If the key is missing, the provider is unavailable, or an LLM call fails, the pipeline falls back to deterministic local logic.
@@ -241,9 +286,36 @@ The MCP server is implemented in `ai-platform/mcp_server/server.py`. It exposes 
 | `get_generated_script_proposal` | Read a previously generated proposal |
 | `validate_generated_script` | Run bounded static checks on a proposal; does not execute it |
 | `get_script_validation_result` | Read the latest saved static-check result |
+| `generate_test_case_proposals` | Generate new structured, review-only test-case scenarios from a feature request; does not assign executable IDs or edit the catalog |
+| `get_test_case_proposal` | Retrieve a saved test-case proposal by its `TCP-XXXXXXXX` proposal ID |
+| `generate_test_script_proposals` | Generate a bounded batch of 1–5 automation proposals for existing catalog IDs in one MCP call |
+| `create_qa_workflow` | Create a persisted QA workflow from a requirements file |
+| `get_qa_workflow` | Retrieve workflow stage states, artifacts, blockers, and next actions |
+| `list_qa_workflows` | List recent QA workflows |
+| `get_qa_workflow_traceability` | Retrieve requirement-to-test/script/validation/execution candidate traceability |
+| `sync_qa_workflow` | Synchronize from artifacts only when workflow ID and current run ID match |
 | `run_test_suite` | Run the pre-reviewed all/UI/API test suite; requires server-side approval |
 
-The Gemini Supervisor receives the seven read-only tools plus the five bounded automation-assistance tools. It does **not** receive `run_test_suite`. Proposal files are written only beneath `artifacts/script-proposals/`; maintained files under `ui-tests/` and `api-tests/` are not modified. Static proposal validation is not a full project typecheck, sandbox, or Playwright execution. Human review remains mandatory.
+The Gemini Supervisor receives seven read-only tools, six automation-assistance tools, two test-case proposal tools, and five QA workflow tools. It does **not** receive `run_test_suite`. New test-case drafts are stored under `artifacts/test-case-proposals/`; script drafts are stored under `artifacts/script-proposals/`. Neither workflow edits the executable test catalog or maintained files under `ui-tests/` and `api-tests/`. Static proposal validation is not a sandbox or Playwright execution. Human review remains mandatory.
+
+UI script proposals are also checked against the current framework conventions: one flat test declaration with the catalog ID/title, the shared `./fixtures` imports, the test-scoped `page` fixture, required in-test login setup (except login-page/unauthenticated cases), required cart-item setup for cart-dependent cases, no suite-level shared-state hooks, and no `TODO`/`test.skip` placeholders. These are bounded source checks, not proof of runtime isolation or correct application behavior.
+
+### Test-case proposals vs automation-script proposals
+
+These are separate operations:
+
+```bash
+# Create four new review-only test-case scenarios for product sorting
+python ai-platform/agents/supervisor.py --question "Generate four UI test-case proposals for product sorting. Do not generate automation scripts."
+
+# Retrieve the draft with the TCP-XXXXXXXX ID returned by the previous command
+python ai-platform/agents/supervisor.py --question "Retrieve test-case proposal TCP-XXXXXXXX."
+
+# Generate script proposals for four existing catalog IDs in one MCP batch call
+python ai-platform/agents/supervisor.py --question "Generate automation script proposals for UI012 through UI015 in one batch. Do not execute them."
+```
+
+Test-case drafts are stored under `artifacts/test-case-proposals/` and are not added to the executable catalog. Batch script proposals are limited to five existing IDs and are stored separately under `artifacts/script-proposals/`.
 
 Run it manually over stdio:
 
@@ -285,9 +357,8 @@ MCP `run_test_suite` executes tests and is therefore an external side effect. On
 | `RETRIES` | `1` | Retry count |
 | `TIMEOUT_MS` | `30000` | Test timeout |
 | `API_TIMEOUT_MS` | `15000` | API request timeout |
-| `OPENAI_API_KEY` | empty | Optional LLM key |
-| `OPENAI_MODEL` | `gpt-4.1-mini` | Optional LLM model |
-| `OPENAI_BASE_URL` | empty | Optional compatible endpoint |
+| `GEMINI_API_KEY` | empty | Optional Gemini API key |
+| `GEMINI_MODEL` | Code default | Gemini model enabled for the API project |
 
 ### `config/environments.json`
 
@@ -311,25 +382,26 @@ Set `UI_BASE_URL` and `API_BASE_URL` to override the selected profile. Do not po
 |---|---|---|
 | Requirement Analysis | Requirement text | Structured requirement summary; highlights unknowns |
 | Scope | Requirement analysis + catalog | In-scope layers, exclusions, assumptions and risks |
-| Test Generation | Requirement + catalog | Selects executable cases and optionally reviews coverage |
+| Test Generation | Requirement + catalog | Existing pipeline selects executable cases; additive feature-proposal method creates separate draft scenarios |
 | Test Review | Generated catalog | ID uniqueness and expected test-count validation |
-| Script Generation | Reviewed catalog / requested test ID | Pipeline emits its existing manifest; MCP can create a separate review-only proposal under artifacts |
-| Execution | Suite selector | Invokes fixed Playwright command and captures output |
+| Script Generation | Reviewed catalog / requested test IDs | Pipeline emits its manifest; MCP creates single or batched review-only script proposals under artifacts |
+| Static Validation | Pipeline-generated script proposal + maintained TypeScript project | Bounded proposal checks and in-memory TypeScript typecheck; no execution |
+| Execution | Suite selector | Invokes fixed Playwright command against maintained test files and captures output |
 | Failure Analysis | Playwright JSON results | Failure evidence and cautious root-cause hypotheses |
 | Reporting | Execution + failure analysis | Stats and Markdown report; optional AI summary |
 | MCP tool server | AI host tool calls | Exposes bounded framework operations |
 
-**Important implementation boundary:** the pipeline's existing Script Generation Agent continues to produce its original script manifest. A separate MCP-assisted method can now create a draft proposal for one existing catalog test ID. Drafts are stored under `artifacts/script-proposals/` and never overwrite `ui-tests/` or `api-tests/`. The validation tool performs bounded static checks only; it does not provide a sandbox, full project typecheck, or execution guarantee. Human review and the existing approval boundary remain mandatory before any proposal is adopted or tests are run.
+**Important implementation boundary:** the pipeline's existing `TestGenerationAgent.run(...)` and `ScriptGenerationAgent.run(...)` methods keep their original behavior. The new MCP test-case proposal method creates draft scenarios under `artifacts/test-case-proposals/` without assigning executable catalog IDs or changing `test-data/test-catalog.json`. The batch script tool accepts 1–5 existing catalog IDs and reuses one `ScriptGenerationAgent` instance; each result is isolated under `artifacts/script-proposals/`. Neither capability modifies `ui-tests/` or `api-tests/`. The pipeline Static Validation stage validates the single draft emitted by the pipeline manifest and separately checks maintained TypeScript files when the local compiler is installed. Per-ID MCP proposals continue to use `validate_generated_script(test_id)`. Neither check provides a sandbox or runtime guarantee. Human review and the existing approval boundary remain mandatory before any proposal is adopted or tests are run.
 
 ## 10. Test design and extension
 
 ### Add a UI test
 
-1. Add a case function to `ui-tests/ui.spec.ts`.
-2. Assign a unique `UI051`-style ID.
-3. Add its metadata to `test-data/test-catalog.json`.
-4. Use accessible locators (`getByRole`, `getByLabel`, `getByTestId`) and web-first assertions.
-5. Avoid fixed sleeps. Prefer Playwright auto-waiting and assertions.
+1. Generate or review the standalone proposal under `artifacts/script-proposals/`; resolve any `TODO`/placeholder comments before adoption.
+2. The maintained `ui-tests/ui.spec.ts` currently uses a data-driven `cases[]` registry and a single registration loop. When adopting a standalone proposal, port its test logic as a new `cases[]` entry and preserve the existing registration loop; do not add a nested `test.describe` wrapper or duplicate the shared imports.
+3. Assign a unique `UI051`-style ID and add its metadata to `test-data/test-catalog.json`.
+4. Use the test-scoped `page` fixture. Each authenticated scenario must establish its own login state inside the case; login-page and unauthenticated-access scenarios must remain logged out. Add any required cart items inside that same case.
+5. Use accessible locators (`getByRole`, `getByLabel`, `getByTestId`) and web-first assertions. Avoid fixed sleeps and dependencies on test order or prior cart/session state.
 
 ### Add an API test
 
@@ -368,7 +440,7 @@ The public API may have changed. Inspect the response and update the contract on
 
 **LLM not enabled**
 
-Check that `.env` exists, `OPENAI_API_KEY` is populated and Python dependencies are installed. The deterministic fallback should still run.
+Check that `.env` exists, `GEMINI_API_KEY` is populated, `GEMINI_MODEL` is valid for your API project, and Python dependencies are installed. The deterministic fallback should still run.
 
 **Python cannot import MCP**
 
@@ -421,3 +493,8 @@ smart-ai-sdet/
 ---
 
 **Start here:** install prerequisites, run `npm install`, install Chromium, create `.env`, then run `npm test`. After the deterministic tests are running, install Python dependencies and run `python ai-platform/pipeline.py` to execute the full agentic lifecycle.
+
+
+## Script proposal source normalization
+
+Pipeline-level and MCP-generated TypeScript proposals are normalized before they are saved. If Gemini returns one Markdown-fenced TypeScript code block, the fences are removed and only its source is persisted. Ambiguous multiple/malformed code blocks are rejected. The static validator independently blocks Markdown fences if any are present in a `.ts` proposal. Pipeline prompts include the current UI fixture/spec context and require the project's exact flat test naming and per-test login/cart setup conventions. See `SCRIPT_GENERATION_NORMALIZATION_FIX_NOTES.md`.

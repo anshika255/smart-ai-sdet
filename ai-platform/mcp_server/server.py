@@ -25,6 +25,7 @@ from agents.automation_tools import (
     generate_test_script_proposals as _generate_test_script_proposals,
 )
 from pipeline import run_pipeline
+from agents.workflow_orchestration import WorkflowManager
 from mcp_server.policy import (
     audit_tool_call,
     ensure_demo_targets,
@@ -136,15 +137,29 @@ def get_automation_framework_structure() -> str:
 
 
 @mcp.tool()
-def generate_test_script_proposal(test_id: str) -> str:
+def generate_test_script_proposal(test_id: str, workflow_id: str = "") -> str:
     """Generate a review-only Playwright TypeScript proposal for a catalog test ID.
 
     Writes only under artifacts/script-proposals. It never edits maintained test
     files, validates execution permission, or runs the generated proposal.
     """
+    def operation():
+        manager = WorkflowManager(ROOT) if workflow_id else None
+        if manager and workflow_id:
+            manager.get(workflow_id)
+        raw = _generate_test_script_proposal(test_id, ROOT)
+        result = json.loads(raw)
+        if workflow_id and result.get("proposalFile"):
+            manager.record_artifact(
+                workflow_id, "SCRIPT_GENERATION", result["proposalFile"],
+                status="COMPLETED", summary=f"Script proposal generated for {test_id}.",
+                metadata={"testId": test_id.upper(), "artifactType": "script_proposal"},
+            )
+            result["workflowId"] = workflow_id.upper()
+        return json.dumps(result, indent=2, ensure_ascii=False)
     return _run_tool(
-        "generate_test_script_proposal", {"test_id": test_id},
-        lambda: _generate_test_script_proposal(test_id, ROOT),
+        "generate_test_script_proposal", {"test_id": test_id, "workflow_id": workflow_id or None},
+        operation,
     )
 
 
@@ -158,11 +173,29 @@ def get_generated_script_proposal(test_id: str) -> str:
 
 
 @mcp.tool()
-def validate_generated_script(test_id: str) -> str:
-    """Run static checks on a generated proposal; never executes the code."""
+def validate_generated_script(test_id: str, workflow_id: str = "") -> str:
+    """Run static checks on a generated proposal; optionally attach evidence to a workflow."""
+    def operation():
+        manager = WorkflowManager(ROOT) if workflow_id else None
+        if manager and workflow_id:
+            manager.get(workflow_id)
+        result = json.loads(_validate_generated_script(test_id, ROOT))
+        if workflow_id and result.get("validationResultFile"):
+            status = {
+                "STATIC_CHECKS_PASSED": "COMPLETED",
+                "REVIEW_REQUIRED": "REVIEW_REQUIRED",
+                "BLOCKED": "BLOCKED",
+            }.get(result.get("status"), "NOT_AVAILABLE")
+            manager.record_artifact(
+                workflow_id, "STATIC_VALIDATION", result["validationResultFile"],
+                status=status, summary=f"Static validation for {test_id}: {result.get('status', 'UNKNOWN')}.",
+                metadata={"testId": test_id.upper(), "artifactType": "script_validation"},
+            )
+            result["workflowId"] = workflow_id.upper()
+        return json.dumps(result, indent=2, ensure_ascii=False)
     return _run_tool(
-        "validate_generated_script", {"test_id": test_id},
-        lambda: _validate_generated_script(test_id, ROOT),
+        "validate_generated_script", {"test_id": test_id, "workflow_id": workflow_id or None},
+        operation,
     )
 
 
@@ -178,7 +211,7 @@ def get_script_validation_result(test_id: str) -> str:
 
 
 @mcp.tool()
-def generate_test_case_proposals(feature: str, layer: str = "both", count: int = 3) -> str:
+def generate_test_case_proposals(feature: str, layer: str = "both", count: int = 3, workflow_id: str = "") -> str:
     """Generate new review-only test-case drafts from a feature request.
 
     This creates business/QA test-case proposals, not automation scripts. Drafts
@@ -190,11 +223,25 @@ def generate_test_case_proposals(feature: str, layer: str = "both", count: int =
         "featureCharacters": len(feature) if isinstance(feature, str) else None,
         "layer": layer,
         "count": count,
+        "workflow_id": workflow_id or None,
     }
+    def operation():
+        manager = WorkflowManager(ROOT) if workflow_id else None
+        if manager and workflow_id:
+            manager.get(workflow_id)
+        result = json.loads(_generate_test_case_proposals(feature, layer, count, ROOT))
+        if workflow_id and result.get("proposalFile"):
+            manager.record_artifact(
+                workflow_id, "TEST_CASE_GENERATION", result["proposalFile"],
+                status="REVIEW_REQUIRED", summary="New test-case proposal saved for human review; executable catalog unchanged.",
+                metadata={"proposalId": result.get("proposalId"), "artifactType": "test_case_proposal"},
+            )
+            result["workflowId"] = workflow_id.upper()
+        return json.dumps(result, indent=2, ensure_ascii=False)
     return _run_tool(
         "generate_test_case_proposals",
         audit_arguments,
-        lambda: _generate_test_case_proposals(feature, layer, count, ROOT),
+        operation,
     )
 
 
@@ -208,33 +255,116 @@ def get_test_case_proposal(proposal_id: str) -> str:
 
 
 @mcp.tool()
-def generate_test_script_proposals(test_ids: list[str]) -> str:
+def generate_test_script_proposals(test_ids: list[str], workflow_id: str = "") -> str:
     """Generate 1–5 review-only Playwright script proposals in one batch.
 
     Every ID must already exist in the reviewed test catalog. This is for
     automation scripts, not for generating new test-case scenarios.
     """
+    def operation():
+        manager = WorkflowManager(ROOT) if workflow_id else None
+        if manager and workflow_id:
+            manager.get(workflow_id)
+        result = json.loads(_generate_test_script_proposals(test_ids, ROOT))
+        if workflow_id and manager:
+            for item in result.get("results", []):
+                if item.get("proposalCreated") and item.get("proposalFile"):
+                    manager.record_artifact(
+                        workflow_id, "SCRIPT_GENERATION", item["proposalFile"],
+                        status="COMPLETED", summary=f"Script proposal generated for {item.get('testId')}.",
+                        metadata={"testId": str(item.get("testId", "")).upper(), "artifactType": "script_proposal"},
+                    )
+            result["workflowId"] = workflow_id.upper()
+        return json.dumps(result, indent=2, ensure_ascii=False)
     return _run_tool(
-        "generate_test_script_proposals", {"test_ids": test_ids},
-        lambda: _generate_test_script_proposals(test_ids, ROOT),
+        "generate_test_script_proposals", {"test_ids": test_ids, "workflow_id": workflow_id or None},
+        operation,
     )
 
 
 @mcp.tool()
-def run_test_suite(suite: str = "all", approval: str = "") -> str:
+def run_test_suite(suite: str = "all", approval: str = "", workflow_id: str = "") -> str:
     """Run the reviewed Playwright suite. Requires explicit human approval."""
     def operation():
         if suite not in ("all", "ui", "api"):
             raise ValueError("Invalid suite. Use all, ui or api.")
         policy = ensure_execution_approved(ROOT, approval)
         ensure_demo_targets(ROOT, policy, suite=suite)
-        result = run_pipeline(suite=suite, execute=True)
+        result = run_pipeline(suite=suite, execute=True, workflow_id=workflow_id or None)
         return json.dumps({
+            "workflowId": result.get("workflowId"),
+            "workflowStatus": result.get("workflowStatus"),
             "execution": result.get("execution"),
             "reporting": result.get("reporting"),
         }, indent=2)
     # The approval phrase is intentionally not copied into the audit log.
-    return _run_tool("run_test_suite", {"suite": suite, "approvalProvided": bool(approval)}, operation)
+    return _run_tool("run_test_suite", {"suite": suite, "approvalProvided": bool(approval), "workflow_id": workflow_id or None}, operation)
+
+
+@mcp.tool()
+def create_qa_workflow(name: str, requirement_file: str = "requirements/ecommerce-requirement.md") -> str:
+    """Create a persistent QA workflow from a requirement file under requirements/.
+
+    This creates workflow metadata and candidate traceability only. It does not run
+    the pipeline, create scripts, approve code, or execute tests.
+    """
+    def operation():
+        manager = WorkflowManager(ROOT)
+        result = manager.create_from_file(name, requirement_file)
+        traceability = manager.build_traceability(result["workflowId"])
+        return json.dumps({
+            "workflowId": result["workflowId"],
+            "name": result["name"],
+            "status": result["status"],
+            "requirementCount": len(result["requirementSnapshot"]["requirements"]),
+            "traceabilitySummary": traceability.get("summary"),
+            "nextActions": manager.next_actions(result),
+            "executionPerformed": False,
+        }, indent=2, ensure_ascii=False)
+    return _run_tool("create_qa_workflow", {"name": name, "requirement_file": requirement_file}, operation)
+
+
+@mcp.tool()
+def get_qa_workflow(workflow_id: str) -> str:
+    """Retrieve persistent QA workflow status, stage progress, artifacts and next actions."""
+    return _run_tool(
+        "get_qa_workflow", {"workflow_id": workflow_id},
+        lambda: json.dumps(WorkflowManager(ROOT).get(workflow_id), indent=2, ensure_ascii=False),
+    )
+
+
+@mcp.tool()
+def list_qa_workflows(limit: int = 20) -> str:
+    """List recent persistent QA workflows, newest updated first."""
+    return _run_tool(
+        "list_qa_workflows", {"limit": limit},
+        lambda: json.dumps(WorkflowManager(ROOT).list_workflows(limit), indent=2, ensure_ascii=False),
+    )
+
+
+@mcp.tool()
+def get_qa_workflow_traceability(workflow_id: str) -> str:
+    """Retrieve requirement-to-test-to-script candidate traceability for a workflow.
+
+    Candidate links are heuristic suggestions and are never represented as verified
+    coverage without human review.
+    """
+    return _run_tool(
+        "get_qa_workflow_traceability", {"workflow_id": workflow_id},
+        lambda: json.dumps(WorkflowManager(ROOT).traceability(workflow_id), indent=2, ensure_ascii=False),
+    )
+
+
+@mcp.tool()
+def sync_qa_workflow(workflow_id: str) -> str:
+    """Refresh workflow progress only from known, existing artifacts under artifacts/ or reports/.
+
+    This operation does not run tests, approve proposals, or advance execution permissions.
+    """
+    return _run_tool(
+        "sync_qa_workflow", {"workflow_id": workflow_id},
+        lambda: json.dumps(WorkflowManager(ROOT).sync_from_artifacts(workflow_id), indent=2, ensure_ascii=False),
+    )
 
 
 if __name__ == "__main__":

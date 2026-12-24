@@ -14,7 +14,6 @@
     "get_pipeline_summary",
     "get_execution_result",
     "read_execution_report",
-    "run_test_suite",
     "get_automation_framework_structure",
     "generate_test_script_proposal",
     "get_generated_script_proposal",
@@ -22,6 +21,12 @@
     "get_script_validation_result",
     "generate_test_case_proposals",
     "get_test_case_proposal",
-    "generate_test_script_proposals"
+    "generate_test_script_proposals",
+    "run_test_suite",
+    "create_qa_workflow",
+    "get_qa_workflow",
+    "list_qa_workflows",
+    "get_qa_workflow_traceability",
+    "sync_qa_workflow"
   ]
 }
