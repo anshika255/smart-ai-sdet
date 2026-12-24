@@ -12,14 +12,14 @@ A hybrid UI + API automation framework with a Python agentic orchestration layer
 | Scope identification | Scope Agent maps scope and exclusions | `artifacts/test-scope.json` |
 | Test case generation | Test Generation Agent uses a versioned 100-case executable catalog; optional LLM reviews gaps | `artifacts/generated-test-cases.json` |
 | Test review | Duplicate IDs, counts and catalog checks | `artifacts/test-review.json` |
-| Script generation | Script Generation Agent maps cases to maintained Playwright specs; no unsafe AI overwrite | `artifacts/script-generation-manifest.json` |
+| Script generation | Pipeline keeps its reviewed-case manifest; an explicit MCP tool can create a separate review-only proposal for one catalog ID | `artifacts/script-generation-manifest.json` and `artifacts/script-proposals/` |
 | Configuration | `.env` + `config/environments.json` | Target, browser, workers, timeouts |
 | UI execution | Playwright + TypeScript | 50 tests in `ui-tests/ui.spec.ts` |
 | API execution | Playwright APIRequestContext + TypeScript | 50 tests in `api-tests/api.spec.ts` |
 | Failure analysis | Collects Playwright JSON failures; optional LLM classification | `artifacts/failure-analysis.json` |
 | Reporting | Stats + Markdown report + optional LLM summary | `reports/smart-ai-report.md` |
 | RAG | Local keyword retrieval over framework notes | CLI `--rag` |
-| MCP | Python MCP server exposes safe framework tools | `ai-platform/mcp_server/server.py` |
+| MCP | Python MCP server exposes bounded retrieval and automation-proposal tools | `ai-platform/mcp_server/server.py` |
 
 ### Architecture
 
@@ -232,8 +232,18 @@ The MCP server is implemented in `ai-platform/mcp_server/server.py`. It exposes 
 | `read_requirements` | Read the bundled requirement |
 | `read_test_catalog` | Read all/UI/API executable case catalog |
 | `search_framework_knowledge` | Search local framework notes |
-| `run_test_suite` | Run the pre-reviewed all/UI/API test suite |
-| `read_execution_report` | Read latest Markdown report |
+| `get_test_case` | Retrieve one catalog case by ID |
+| `get_pipeline_summary` | Read the latest pipeline summary |
+| `get_execution_result` | Read the latest execution-agent result |
+| `read_execution_report` | Read the latest Markdown report |
+| `get_automation_framework_structure` | Inspect the known Playwright/TypeScript project files |
+| `generate_test_script_proposal` | Generate a review-only proposal for an existing catalog ID |
+| `get_generated_script_proposal` | Read a previously generated proposal |
+| `validate_generated_script` | Run bounded static checks on a proposal; does not execute it |
+| `get_script_validation_result` | Read the latest saved static-check result |
+| `run_test_suite` | Run the pre-reviewed all/UI/API test suite; requires server-side approval |
+
+The Gemini Supervisor receives the seven read-only tools plus the five bounded automation-assistance tools. It does **not** receive `run_test_suite`. Proposal files are written only beneath `artifacts/script-proposals/`; maintained files under `ui-tests/` and `api-tests/` are not modified. Static proposal validation is not a full project typecheck, sandbox, or Playwright execution. Human review remains mandatory.
 
 Run it manually over stdio:
 
@@ -303,13 +313,13 @@ Set `UI_BASE_URL` and `API_BASE_URL` to override the selected profile. Do not po
 | Scope | Requirement analysis + catalog | In-scope layers, exclusions, assumptions and risks |
 | Test Generation | Requirement + catalog | Selects executable cases and optionally reviews coverage |
 | Test Review | Generated catalog | ID uniqueness and expected test-count validation |
-| Script Generation | Reviewed catalog | Maps cases to maintained TypeScript spec files |
+| Script Generation | Reviewed catalog / requested test ID | Pipeline emits its existing manifest; MCP can create a separate review-only proposal under artifacts |
 | Execution | Suite selector | Invokes fixed Playwright command and captures output |
 | Failure Analysis | Playwright JSON results | Failure evidence and cautious root-cause hypotheses |
 | Reporting | Execution + failure analysis | Stats and Markdown report; optional AI summary |
 | MCP tool server | AI host tool calls | Exposes bounded framework operations |
 
-**Important implementation boundary:** the Script Generation Agent does not autonomously rewrite executable source code. It produces a script manifest that maps the 100 reviewed test IDs to the maintained, executable Playwright specs. This is deliberate: automatically writing and executing arbitrary LLM-generated code is unsafe. To extend this into true code synthesis, add a sandbox, AST/type/lint checks, security scanning, diff review and mandatory human approval before merge.
+**Important implementation boundary:** the pipeline's existing Script Generation Agent continues to produce its original script manifest. A separate MCP-assisted method can now create a draft proposal for one existing catalog test ID. Drafts are stored under `artifacts/script-proposals/` and never overwrite `ui-tests/` or `api-tests/`. The validation tool performs bounded static checks only; it does not provide a sandbox, full project typecheck, or execution guarantee. Human review and the existing approval boundary remain mandatory before any proposal is adopted or tests are run.
 
 ## 10. Test design and extension
 
